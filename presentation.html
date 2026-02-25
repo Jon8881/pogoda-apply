@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Проектирование приложения о погодных данных</title>
+    <!-- Reveal.js styles -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reset.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.css">
+    <!-- Minimalist modern theme -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/theme/white.min.css">
+    <!-- Highlight.js for code snippets -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/github.min.css">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #3498db;
+            --bg: #f8f9fa;
+            --text-main: #2d3436;
+            --text-muted: #636e72;
+            --border: #dfe6e9;
+        }
+
+        body {
+            background-color: var(--bg);
+            /* Мягкие абстрактные пятна и градиент на весь фон */
+            background-image:
+                radial-gradient(circle at 90% 0%, rgba(52, 152, 219, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 10% 100%, rgba(44, 62, 80, 0.05) 0%, transparent 50%),
+                linear-gradient(135deg, #ffffff 0%, #f0f2f5 100%);
+            background-attachment: fixed;
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: var(--text-main);
+        }
+
+        /* Декоративный паттерн из точек для заполнения "пустоты" фона */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: radial-gradient(var(--border) 2px, transparent 2px);
+            background-size: 50px 50px;
+            opacity: 0.25;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .reveal {
+            background: transparent !important;
+        }
+
+        /* Полный сброс дефолтной центровки        /* Убираем эффект парящей белой карточки — делаем слайд целостным и на весь экран */
+        .reveal .slides section {
+            background: transparent !important;
+            /* Убираем белый фон карточки, чтобы работал основной фон body */
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            border-top: none !important;
+            padding: 80px 150px !important;
+            box-sizing: border-box;
+
+            /* Полный размер холста */
+            width: 1920px !important;
+            height: 1080px !important;
+            margin: auto !important;
+
+            display: flex !important;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .reveal h1,
+        .reveal h2,
+        .reveal h3 {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            text-transform: none;
+            color: var(--primary);
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 40px;
+            text-align: left;
+        }
+
+        .reveal h1 {
+            font-size: 75px;
+            text-align: center;
+            border-bottom: none;
+            margin-top: 40px;
+        }
+
+        .reveal h2 {
+            font-size: 55px;
+            border-bottom: none;
+            padding-bottom: 0px;
+            position: relative;
+            display: inline-block;
+            margin-bottom: 55px;
+            z-index: 1;
+        }
+
+        /* Акцентная черта под заголовком */
+        .reveal h2::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: -20px;
+            height: 6px;
+            width: 100px;
+            background: var(--accent);
+            border-radius: 3px;
+        }
+
+        /* Дизайнерские линии (абстрактная геометрия для титульника) */
+        .decor-line {
+            position: absolute;
+            z-index: -1;
+            pointer-events: none;
+            border-radius: 50%;
+        }
+
+        .decor-line-1 {
+            top: 25%;
+            left: -15%;
+            width: 130%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            transform: rotate(-15deg);
+            opacity: 0.5;
+        }
+
+        .decor-line-2 {
+            bottom: 25%;
+            left: -10%;
+            width: 120%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            transform: rotate(20deg);
+            opacity: 0.3;
+        }
+
+        .decor-line-3 {
+            top: 45%;
+            right: -25%;
+            width: 70%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #81ecec, transparent);
+            transform: rotate(-45deg);
+            opacity: 0.2;
+        }
+
+        .decor-circle {
+            position: absolute;
+            border: 1px solid var(--accent);
+            border-radius: 50%;
+            opacity: 0.15;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .title-slide {
+            overflow: hidden !important;
+        }
+
+        .reveal p,
+        .reveal li {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            color: var(--text-muted);
+            text-align: left;
+            font-size: 38px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .title-meta {
+            text-align: center !important;
+            font-size: 40px !important;
+            margin-top: 60px !important;
+            color: var(--secondary) !important;
+        }
+
+        .reveal .slide-number {
+            font-size: 24px;
+            color: var(--primary);
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 8px 20px;
+            bottom: 30px;
+            right: 30px;
+        }
+
+        .reveal section img {
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+            border-radius: 12px;
+            background: #fff;
+            padding: 15px;
+            margin: 20px auto;
+            display: block;
+            max-height: 550px;
+        }
+
+        .reveal pre {
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+            width: 100%;
+            margin: 30px 0;
+            border: 1px solid var(--border);
+            overflow: hidden !important;
+        }
+
+        .reveal pre code {
+            font-family: 'Fira Code', 'Consolas', monospace;
+            padding: 20px;
+            background-color: #ffffff;
+            /* Светлый фон (GitHub style) */
+            color: #24292e;
+            /* Контрастный темный текст */
+            font-size: 18px !important;
+            /* Еще сильнее уменьшен для 100% вместимости */
+            line-height: 1.4;
+            border-radius: 8px;
+            max-height: 600px !important;
+            /* сняты жесткие рамки обрезки */
+            border: 1px solid #e1e4e8;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02), 0 8px 15px rgba(0, 0, 0, 0.03);
+            white-space: pre-wrap;
+            /* Включаем перенос длинных строк если нужно */
+        }
+
+        .flex-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 60px;
+            width: 100%;
+        }
+
+        .flex-col {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 28px;
+            font-weight: 600;
+            background: #e1f5fe;
+            color: #0288d1;
+            margin: 8px 8px 8px 0;
+            border: 1px solid #b3e5fc;
+        }
+
+        .grid-blocks {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-top: 40px;
+            width: 100%;
+        }
+
+        .info-block {
+            background: #ffffff;
+            border-left: 5px solid var(--accent);
+            padding: 25px 30px;
+            border-radius: 8px 12px 12px 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.03);
+            border-top: 1px solid #f1f3f5;
+            border-right: 1px solid #f1f3f5;
+            border-bottom: 1px solid #f1f3f5;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .info-block h3 {
+            border: none;
+            padding: 0;
+            margin-bottom: 15px;
+            color: var(--secondary);
+            font-size: 36px;
+        }
+
+        .info-block p {
+            margin: 0;
+            font-size: 28px;
+            line-height: 1.4;
+        }
+
+        .accent {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        ul.styled-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        ul.styled-list li {
+            padding-left: 45px;
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        ul.styled-list li::before {
+            content: "•";
+            position: absolute;
+            left: 10px;
+            color: var(--accent);
+            font-weight: bold;
+            font-size: 1.5em;
+            top: -10px;
+        }
+
+        @media print {
+            body {
+                background: white !important;
+                -webkit-print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+
+            .reveal .slides section {
+                box-shadow: none !important;
+                border: 2px solid var(--border) !important;
+                border-top: 8px solid var(--accent) !important;
+                page-break-after: always !important;
+                width: 1920px !important;
+                height: 1080px !important;
+                margin: 0 !important;
+                padding: 100px !important;
+            }
+
+            .reveal .slide-number {
+                display: none !important;
+            }
+
+            @page {
+                size: 1920px 1080px;
+                margin: 0;
+            }
+        }
+    </style>
+    <!-- Script to load print styles if in PDF mode -->
+    <script>
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.type = 'text/css';
+        link.href = window.location.search.match(/print-pdf/gi) ? 'https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/plugin/print-pdf/print-pdf.css' : '';
+        if (link.href !== '') document.getElementsByTagName('head')[0].appendChild(link);
+    </script>
+</head>
+
+<body>
+    <div class="reveal">
+        <div class="slides">
+
+            <!-- Слайд 1: Титульный -->
+            <section class="title-slide">
+                <!-- Декоративные архитектурные линии и круги -->
+                <div class="decor-line decor-line-1"></div>
+                <div class="decor-line decor-line-2"></div>
+                <div class="decor-line decor-line-3"></div>
+                <div class="decor-circle"
+                    style="width: 400px; height: 400px; top: -100px; right: 15%; border-width: 2px;"></div>
+                <div class="decor-circle"
+                    style="width: 800px; height: 800px; bottom: -300px; left: -200px; opacity: 0.05;"></div>
+
+                <h1>Проектирование веб-приложения для отображения погодных данных</h1>
+                <p class="title-meta">Выполнил: <strong>Иванов Георгий Павлович</strong><br>Ученик 11 класса, НОЧУ
+                    «Разум-Л»</p>
+                <div style="text-align: center; margin-top: 80px; color: var(--text-muted); font-size: 32px;">
+                    <p style="text-align: center;">Научный руководитель: Теймурова Е. А.</p>
+                    <p style="text-align: center;">Москва, 2026</p>
+                </div>
+            </section>
+
+            <!-- Слайд 2: Цель и функции (Демо) -->
+            <section>
+                <h2>Актуальность и Ключевые функции</h2>
+                <div class="flex-container">
+                    <div class="flex-col">
+                        <div style="margin-bottom: 30px;">
+                            <span class="badge">Авто-геолокация</span>
+                            <span class="badge">Суточный прогноз</span>
+                            <span class="badge">°C / °F</span>
+                        </div>
+                        <ul class="styled-list">
+                            <li>Решение проблемы перегруженности данных</li>
+                            <li>Золотая середина: функциональность и эргономика</li>
+                            <li>Минимизация когнитивной нагрузки на пользователя</li>
+                        </ul>
+                    </div>
+                    <div class="flex-col">
+                        <div
+                            style="border: 2px solid var(--border); border-radius: 12px; height: 500px; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,0.05); background: #fff;">
+                            <iframe src="https://pogoda-apply.netlify.app" width="100%" height="100%"
+                                frameborder="0"></iframe>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Слайд 3: Архитектура -->
+            <section>
+                <h2>Техническая архитектура решения</h2>
+                <p style="text-align: center; font-size: 38px; margin-bottom: 20px;">Модель разделения бизнес-логики и
+                    визуального представления</p>
+
+                <img src="img/architecture.svg" alt="Схема архитектуры"
+                    style="width: 85%; border: none; box-shadow: none; margin: 10px auto;">
+
+                <div style="display: flex; justify-content: center; gap: 20px; margin-top: 20px;">
+                    <span class="badge" style="background:var(--border); color:var(--text-main);">Асинхронный JS</span>
+                    <span class="badge" style="background:var(--border); color:var(--text-main);">HTML5/CSS3</span>
+                    <span class="badge" style="background:var(--border); color:var(--text-main);">Leaflet.js</span>
+                </div>
+            </section>
+
+            <!-- Слайд 4: Интеграция API -->
+            <section>
+                <h2>Интеграция внешних источников данных</h2>
+
+                <img src="img/data_flow.svg" alt="Жизненный цикл данных"
+                    style="width: 80%; border: none; box-shadow: none; margin-bottom: 20px; max-height: 350px;">
+
+                <pre style="width: 85%; margin: 0 auto;"><code class="language-javascript" data-trim>
+try {
+    const response = await fetch(`${API_URL}?q=${city}&appid=${KEY}`);
+    if (!response.ok) throw new Error('Город не найден');
+    
+    const data = await response.json();
+    updateUI(formatWeatherData(data)); // Асинхронный рендер DOM
+} catch (error) {
+    showErrorNotification(error.message); // Перехват исключений
+}
+                </code></pre>
+            </section>
+
+            <!-- Слайд 5: Оптимизация и Тестирование -->
+            <section>
+                <h2>Тестирование и Программная оптимизация</h2>
+
+                <div class="grid-blocks">
+                    <div class="info-block" style="border-left-color: #3498db;">
+                        <h3>Кеширование (RAM)</h3>
+                        <p>Рендеринг интерфейса (смена °C/°F, темы) производится из сохраненного локально состояния без
+                            повторного вызова метода fetch().</p>
+                    </div>
+                    <div class="info-block" style="border-left-color: #2ecc71;">
+                        <h3>Кроссплатформенность</h3>
+                        <p>Адаптивная верстка обеспечивает строгую геометрию и читаемость интерфейса на всех
+                            форм-факторах: смартфоны и планшеты.</p>
+                    </div>
+                    <div class="info-block" style="border-left-color: #e67e22;">
+                        <h3>Локализация времени</h3>
+                        <p>Динамическая конвертация меток Unix Time в зависимости от полученного от API часового пояса
+                            целевого региона.</p>
+                    </div>
+                    <div class="info-block" style="border-left-color: #e74c3c;">
+                        <h3>Отказоустойчивость</h3>
+                        <p>Graceful degradation: обработка статусов ошибок и таймаутов сети с выводом информативных
+                            уведомлений.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Слайд 6: Заключение -->
+            <section>
+                <h2>Заключение и выводы</h2>
+
+                <ul class="styled-list" style="margin-top: 40px; margin-bottom: 60px;">
+                    <li>Клиентское веб-приложение успешно <span class="accent">разработано и развернуто в сети</span>.
+                    </li>
+                    <li>Полностью решена проблема информационной избыточности: обеспечен быстрый доступ к метрикам.</li>
+                    <li>Интеграция с API показала свою эксплуатационную надёжность при тестировании.</li>
+                </ul>
+
+                <div class="info-block"
+                    style="border-color: #bdc3c7; background: #ffffff; border: 2px solid var(--border); box-shadow: none;">
+                    <h3 style="text-align: center; border: none; margin-bottom: 25px;">Вектор развития проекта</h3>
+                    <div style="display: flex; justify-content: center; gap: 30px;">
+                        <span class="badge" style="background:var(--border); color:var(--text-main);">Модуль
+                            Push-уведомлений</span>
+                        <span class="badge" style="background:var(--border); color:var(--text-main);">Интеграция с
+                            протоколами IoT</span>
+                    </div>
+                </div>
+
+                <p
+                    style="text-align: center; font-weight: bold; margin-top: 60px; color: var(--primary); font-size: 45px;">
+                    Спасибо за внимание!</p>
+            </section>
+
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>
+        Reveal.initialize({
+            // 16:9 Aspect Ratio 
+            width: 1920,
+            height: 1080,
+
+            // Zero margin to exact fit
+            margin: 0,
+            minScale: 0.2,
+            maxScale: 2.0,
+
+            hash: true,
+            controls: false, // Отключаем стрелки
+            progress: true,
+            center: false,
+            transition: 'slide', // none/fade/slide/convex/concave/zoom
+            slideNumber: false, // Отключаем номера слайдов
+
+            pdfSeparateFragments: false,
+            pdfMaxPagesPerSlide: 1,
+
+            // disable layout to prevent overlap bugs
+            disableLayout: false
+        });
+        hljs.highlightAll();
+
+        // Print instruction logic
+        if (window.location.search.match(/print-pdf/gi)) {
+            setTimeout(() => {
+                alert("Режим PDF включен. Нажмите Ctrl+P (или Cmd+P) для сохранения.\n\nВ настройках печати вашего браузера:\n1) Страницы: Альбомная (Горизонтальная)\n2) Поля: Без полей\n3) Обязательно включите опцию 'Фоновые изображения'.");
+                window.print();
+            }, 1000);
+        }
+    </script>
+</body>
+
+</html>
